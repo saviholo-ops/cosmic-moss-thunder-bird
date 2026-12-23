@@ -1,0 +1,1848 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+    <meta name="theme-color" content="#030407">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="GetBigger">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>GetBigger — Трекер тренировок и силовых рекордов</title>
+    
+    <!-- Подключение Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Шрифты Inter и JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+    <!-- Иконки Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Эффект конфетти -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        :root {
+            --bg-base: #030407;
+            --glass-bg: rgba(11, 14, 23, 0.78);
+            --glass-bg-elevated: rgba(16, 21, 34, 0.88);
+            --glass-island: rgba(255, 255, 255, 0.055);
+            --glass-island-border: rgba(255, 255, 255, 0.14);
+            --glass-input: rgba(6, 8, 14, 0.82);
+            --glass-border: rgba(255, 255, 255, 0.22);
+            --glass-shadow: 
+                0 20px 45px -12px rgba(0, 0, 0, 0.85),
+                inset 0 1px 1px rgba(255, 255, 255, 0.35),
+                inset 0 -1px 1px rgba(255, 255, 255, 0.08);
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --blob-opacity: 0.28;
+        }
+
+        html.frost {
+            --bg-base: #dce5f2;
+            --glass-bg: rgba(246, 249, 254, 0.88);
+            --glass-bg-elevated: rgba(255, 255, 255, 0.95);
+            --glass-island: rgba(15, 23, 42, 0.08);
+            --glass-island-border: rgba(15, 23, 42, 0.2);
+            --glass-input: rgba(226, 234, 246, 0.95);
+            --glass-border: rgba(255, 255, 255, 0.96);
+            --glass-shadow: 
+                0 18px 38px -12px rgba(15, 23, 42, 0.18),
+                0 0 0 1px rgba(15, 23, 42, 0.14),
+                inset 0 1.5px 1px rgba(255, 255, 255, 1),
+                inset 0 -1px 1px rgba(15, 23, 42, 0.12);
+            --text-primary: #000000;
+            --text-secondary: #000000;
+            --text-muted: #111827;
+            --blob-opacity: 0.3;
+        }
+
+        html.frost body,
+        html.frost h1,
+        html.frost h2,
+        html.frost h3,
+        html.frost p,
+        html.frost span,
+        html.frost div,
+        html.frost label,
+        html.frost input,
+        html.frost select,
+        html.frost option,
+        html.frost button,
+        html.frost text {
+            color: #000000;
+        }
+
+        html.frost .keep-white-text,
+        html.frost .keep-white-text span,
+        html.frost .keep-white-text svg {
+            color: #ffffff !important;
+        }
+
+        /* Базовая оптимизация под сенсорные экраны */
+        * {
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        button, a, input, select {
+            touch-action: manipulation;
+        }
+
+        /* Предотвращение автоматического зума в iOS Safari при фокусе на полях */
+        @media (max-width: 768px) {
+            input, select, textarea {
+                font-size: 16px !important;
+            }
+        }
+
+        .glass-bicep-icon {
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.98) 0%, rgba(235, 242, 252, 0.88) 100%);
+            border: 1.5px solid rgba(255, 255, 255, 1);
+            box-shadow:
+                0 8px 20px -4px rgba(255, 255, 255, 0.4),
+                0 0 16px rgba(255, 255, 255, 0.5),
+                inset 0 2px 2px rgba(255, 255, 255, 1),
+                inset 0 -2px 4px rgba(15, 23, 42, 0.15);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .glass-bicep-icon::before {
+            content: '';
+            position: absolute;
+            top: -35%;
+            left: -35%;
+            width: 120%;
+            height: 75%;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.25) 65%, transparent 100%);
+            transform: rotate(-28deg);
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .black-bicep-emoji {
+            filter: grayscale(100%) brightness(0.12) contrast(250%) drop-shadow(0 0 6px rgba(255, 255, 255, 0.95));
+            position: relative;
+            z-index: 1;
+            line-height: 1;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-base);
+            color: var(--text-primary);
+            transition: background-color 0.35s ease, color 0.25s ease;
+            overflow-x: hidden;
+            padding-top: env(safe-area-inset-top);
+            padding-bottom: calc(2rem + env(safe-area-inset-bottom));
+            padding-left: env(safe-area-inset-left);
+            padding-right: env(safe-area-inset-right);
+        }
+
+        /* Фоновые световые сферы (оптимизированы для мобильных GPU) */
+        .mesh-bg {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            overflow: hidden;
+            pointer-events: none;
+            transform: translateZ(0);
+        }
+
+        .blob {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(95px);
+            opacity: var(--blob-opacity);
+            will-change: transform;
+            animation: floatBlob 26s infinite alternate ease-in-out;
+        }
+
+        @media (max-width: 768px) {
+            .blob {
+                filter: blur(60px);
+                animation-duration: 34s;
+            }
+        }
+
+        .blob-1 {
+            width: 52vw;
+            height: 52vw;
+            max-width: 600px;
+            max-height: 600px;
+            background: radial-gradient(circle, #0284c7 0%, #1d4ed8 70%);
+            top: -12%;
+            left: -12%;
+        }
+
+        .blob-2 {
+            width: 48vw;
+            height: 48vw;
+            max-width: 550px;
+            max-height: 550px;
+            background: radial-gradient(circle, #6d28d9 0%, #3730a3 70%);
+            bottom: -14%;
+            right: -10%;
+            animation-delay: -7s;
+        }
+
+        .blob-3 {
+            width: 38vw;
+            height: 38vw;
+            max-width: 420px;
+            max-height: 420px;
+            background: radial-gradient(circle, #0d9488 0%, #0369a1 75%);
+            top: 40%;
+            left: 40%;
+            animation-delay: -14s;
+        }
+
+        @keyframes floatBlob {
+            0% { transform: translate3d(0, 0, 0) scale(1); }
+            50% { transform: translate3d(3%, 4%, 0) scale(1.05); }
+            100% { transform: translate3d(-3%, -2%, 0) scale(0.97); }
+        }
+
+        /* Стеклянные карточки с адаптивным размытием для плавного скролла на смартфонах */
+        .liquid-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(26px) saturate(180%);
+            -webkit-backdrop-filter: blur(26px) saturate(180%);
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--glass-shadow);
+            position: relative;
+            overflow: hidden;
+            transition: border-color 0.25s ease, background 0.35s ease;
+        }
+
+        @media (max-width: 768px) {
+            .liquid-card {
+                backdrop-filter: blur(16px) saturate(150%);
+                -webkit-backdrop-filter: blur(16px) saturate(150%);
+            }
+        }
+
+        .liquid-card::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            padding: 1px;
+            background: linear-gradient(
+                135deg,
+                rgba(255, 255, 255, 0.5) 0%,
+                rgba(255, 255, 255, 0.1) 35%,
+                rgba(255, 255, 255, 0.03) 65%,
+                rgba(255, 255, 255, 0.28) 100%
+            );
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        /* Блик от курсора активируется только на устройствах с мышью */
+        @media (hover: hover) {
+            .liquid-card::before {
+                content: '';
+                position: absolute;
+                inset: 0;
+                background: radial-gradient(
+                    460px circle at var(--mouse-x, -500px) var(--mouse-y, -500px),
+                    rgba(255, 255, 255, 0.1),
+                    transparent 45%
+                );
+                pointer-events: none;
+                z-index: 1;
+            }
+
+            html.frost .liquid-card::before {
+                background: radial-gradient(
+                    460px circle at var(--mouse-x, -500px) var(--mouse-y, -500px),
+                    rgba(255, 255, 255, 0.68),
+                    transparent 45%
+                );
+            }
+        }
+
+        .glass-island {
+            background: var(--glass-island);
+            border: 1px solid var(--glass-island-border);
+            box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.16);
+        }
+
+        .liquid-input {
+            background: var(--glass-input);
+            border: 1px solid var(--glass-island-border);
+            color: var(--text-primary);
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.14);
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .liquid-input:focus {
+            outline: none;
+            border-color: #0ea5e9;
+            box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.25);
+        }
+
+        .liquid-checkin-btn {
+            background: linear-gradient(135deg, #10b981 0%, #0284c7 100%);
+            border: 1px solid rgba(255, 255, 255, 0.55);
+            box-shadow: 
+                0 12px 28px -6px rgba(16, 185, 129, 0.45),
+                inset 0 1.5px 1px rgba(255, 255, 255, 0.75);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .liquid-checkin-btn::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -60%;
+            width: 45%;
+            height: 200%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+            transform: rotate(25deg);
+            animation: shineSweep 4.5s infinite ease-in-out;
+        }
+
+        @keyframes shineSweep {
+            0%, 65% { left: -60%; }
+            100% { left: 135%; }
+        }
+
+        /* Удобная прокрутка на мобильных и ПК */
+        .scroll-touch {
+            -webkit-overflow-scrolling: touch;
+        }
+
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 999px; }
+    </style>
+</head>
+<body class="min-h-screen font-sans antialiased selection:bg-cyan-400 selection:text-slate-950">
+
+    <!-- Фоновые сферы -->
+    <div class="mesh-bg">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+    </div>
+
+    <!-- Всплывающие уведомления (Toast) -->
+    <div id="toast-container" class="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:bottom-5 z-50 flex flex-col items-center sm:items-end gap-2 pointer-events-none"></div>
+
+    <!-- МОДАЛЬНОЕ ОКНО: БОЛЬШОЙ КАЛЕНДАРЬ НА 2 ГОДА ВПЕРЁД -->
+    <div id="two-year-modal" class="fixed inset-0 bg-black/75 backdrop-blur-md z-50 hidden items-center justify-center p-2 sm:p-5">
+        <div class="liquid-card rounded-3xl w-full max-w-6xl h-[92dvh] sm:h-[90vh] flex flex-col p-3.5 sm:p-6">
+            <div class="flex flex-wrap items-center justify-between gap-2.5 pb-3.5 border-b border-white/15 relative z-10">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center text-cyan-400 shrink-0">
+                        <i data-lucide="calendar-range" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base sm:text-xl font-extrabold tracking-tight">Календарь на 2 года</h3>
+                        <p class="text-[11px] sm:text-xs" style="color: var(--text-secondary);">Нажми на день для отметки или плана</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto justify-between sm:justify-end">
+                    <div id="year-filter-tabs" class="flex items-center gap-1 glass-island p-1 rounded-xl overflow-x-auto"></div>
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="scrollToCurrentMonth()" class="px-2.5 py-1.5 rounded-xl glass-island active:scale-95 text-xs font-bold transition">
+                            Сегодня
+                        </button>
+                        <button onclick="closeModal('two-year-modal')" class="p-2 rounded-xl glass-island hover:bg-red-500/20 hover:text-red-400 transition">
+                            <i data-lucide="x" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="two-year-grid" class="scroll-touch flex-1 overflow-y-auto pr-0.5 pt-3.5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 relative z-10"></div>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО: РЕДАКТИРОВАНИЕ КОНКРЕТНОГО ДНЯ КАЛЕНДАРЯ -->
+    <div id="day-modal" class="fixed inset-0 bg-black/70 backdrop-blur-md z-50 hidden items-center justify-center p-3.5 sm:p-4">
+        <div class="liquid-card rounded-3xl max-w-md w-full p-5 sm:p-6">
+            <div class="flex justify-between items-center mb-4 relative z-10">
+                <h3 id="day-modal-title" class="text-base sm:text-lg font-extrabold">Детали дня</h3>
+                <button onclick="closeModal('day-modal')" class="p-2 rounded-xl glass-island hover:bg-white/15 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="space-y-4 relative z-10">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider mb-1.5" style="color: var(--text-secondary);">Тип активности</label>
+                    <select id="day-modal-type" class="liquid-input w-full rounded-xl px-3.5 py-2.5 text-sm font-medium">
+                        <option value="🏋️|Силовая / Зал">🏋️ Силовая / Зал</option>
+                        <option value="🏃|Кардио / Бег">🏃 Кардио / Бег</option>
+                        <option value="💪|Домашняя">💪 Домашняя</option>
+                        <option value="🧘|Растяжка / Йога">🧘 Растяжка / Йога</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider mb-1.5" style="color: var(--text-secondary);">Заметка / План тренировки</label>
+                    <input type="text" id="day-modal-note" placeholder="Например: Грудь + трицепс, жим 100 кг..." class="liquid-input w-full rounded-xl px-3.5 py-2.5 text-sm">
+                </div>
+                <div class="flex gap-2.5 pt-2">
+                    <button onclick="saveDayModal()" class="keep-white-text flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-extrabold text-sm transition shadow-lg">
+                        Сохранить
+                    </button>
+                    <button id="day-modal-delete" onclick="deleteDayModal()" class="py-3 px-4 rounded-xl bg-red-500/20 hover:bg-red-500/30 active:scale-95 border border-red-500/45 font-bold text-sm transition">
+                        Удалить
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО: УСТАНОВКА НА СМАРТФОН И ПК -->
+    <div id="install-modal" class="fixed inset-0 bg-black/70 backdrop-blur-md z-50 hidden items-center justify-center p-3.5 sm:p-4">
+        <div class="liquid-card rounded-3xl max-w-lg w-full p-5 sm:p-7 max-h-[90dvh] overflow-y-auto scroll-touch">
+            <div class="flex justify-between items-center mb-4 relative z-10">
+                <h3 class="text-lg sm:text-xl font-extrabold flex items-center gap-2.5">
+                    <span class="w-9 h-9 rounded-xl bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center text-cyan-400 shrink-0">
+                        <i data-lucide="smartphone" class="w-5 h-5"></i>
+                    </span>
+                    Установка GetBigger
+                </h3>
+                <button onclick="closeModal('install-modal')" class="p-2 rounded-xl glass-island hover:bg-white/15 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="space-y-3.5 text-sm relative z-10" style="color: var(--text-secondary);">
+                <div id="native-install-box" class="hidden p-4 rounded-2xl bg-gradient-to-r from-cyan-500/20 to-blue-500/20 border border-cyan-400/40">
+                    <div class="font-bold mb-2" style="color: var(--text-primary);">Быстрая установка в 1 нажатие</div>
+                    <button onclick="triggerPwaInstall()" class="keep-white-text w-full py-3 px-4 rounded-xl bg-cyan-600 hover:bg-cyan-500 active:scale-95 text-white font-extrabold transition shadow-lg flex items-center justify-center gap-2">
+                        <i data-lucide="download" class="w-4 h-4"></i> Установить приложение
+                    </button>
+                </div>
+
+                <div class="glass-island p-3.5 sm:p-4 rounded-2xl space-y-1.5">
+                    <div class="font-bold flex items-center gap-2" style="color: var(--text-primary);">
+                        <span class="w-5 h-5 rounded-full bg-cyan-500/25 text-cyan-400 text-xs flex items-center justify-center font-extrabold shrink-0">📱</span>
+                        На смартфон (iPhone / Android)
+                    </div>
+                    <p class="text-xs leading-relaxed">
+                        <strong>iPhone (Safari):</strong> нажми кнопку <strong>«Поделиться»</strong> внизу экрана → выбери <strong>«На экран „Домой“»</strong>.<br>
+                        <strong>Android (Chrome):</strong> открой меню <strong>⋮</strong> в правом верхнем углу → <strong>«Установить приложение»</strong>.
+                    </p>
+                </div>
+
+                <div class="glass-island p-3.5 sm:p-4 rounded-2xl space-y-1.5">
+                    <div class="font-bold flex items-center gap-2" style="color: var(--text-primary);">
+                        <span class="w-5 h-5 rounded-full bg-indigo-500/25 text-indigo-400 text-xs flex items-center justify-center font-extrabold shrink-0">💻</span>
+                        На компьютер (Chrome / Edge / Яндекс)
+                    </div>
+                    <p class="text-xs leading-relaxed">Нажми значок <strong>«Установить»</strong> в правой части адресной строки браузера, чтобы запускать трекер в отдельном окне.</p>
+                </div>
+
+                <div class="glass-island p-3.5 sm:p-4 rounded-2xl space-y-2.5">
+                    <div class="font-bold flex items-center gap-2" style="color: var(--text-primary);">
+                        <span class="w-5 h-5 rounded-full bg-emerald-500/25 text-emerald-400 text-xs flex items-center justify-center font-extrabold shrink-0">⚡</span>
+                        Автономный файл (без интернета)
+                    </div>
+                    <p class="text-xs leading-relaxed">Скачай файл <code class="px-1.5 py-0.5 rounded glass-island font-mono">GetBigger.html</code> — он работает полностью офлайн и сохраняет весь прогресс в памяти устройства.</p>
+                    <button onclick="downloadStandaloneApp()" class="w-full py-2.5 px-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 active:scale-95 border border-emerald-400/40 text-xs font-bold transition flex items-center justify-center gap-2" style="color: var(--text-primary);">
+                        <i data-lucide="file-code-2" class="w-4 h-4 text-emerald-400"></i> Скачать файл GetBigger.html
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО: НАСТРОЙКИ ПРОФИЛЯ -->
+    <div id="settings-modal" class="fixed inset-0 bg-black/70 backdrop-blur-md z-50 hidden items-center justify-center p-3.5 sm:p-4">
+        <div class="liquid-card rounded-3xl max-w-md w-full p-5 sm:p-7">
+            <div class="flex justify-between items-center mb-5 relative z-10">
+                <h3 class="text-lg sm:text-xl font-extrabold flex items-center gap-2.5">
+                    <span class="w-9 h-9 rounded-xl bg-indigo-500/20 border border-indigo-400/40 flex items-center justify-center text-indigo-400">
+                        <i data-lucide="sliders-horizontal" class="w-5 h-5"></i>
+                    </span>
+                    Профиль атлета
+                </h3>
+                <button onclick="closeModal('settings-modal')" class="p-2 rounded-xl glass-island hover:bg-white/15 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="space-y-4 relative z-10">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider mb-1.5" style="color: var(--text-secondary);">Имя или ник</label>
+                    <input type="text" id="setting-name" placeholder="Например: Arnold" class="liquid-input w-full rounded-xl px-4 py-2.5 text-sm font-medium">
+                </div>
+                <div class="grid grid-cols-3 gap-2.5 sm:gap-3">
+                    <div>
+                        <label class="block text-[11px] sm:text-xs font-bold uppercase tracking-wider mb-1.5" style="color: var(--text-secondary);">Старт (кг)</label>
+                        <input type="number" step="0.1" inputmode="decimal" id="setting-start-weight" placeholder="85.0" class="liquid-input w-full rounded-xl px-3 py-2.5 text-sm font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] sm:text-xs font-bold uppercase tracking-wider mb-1.5" style="color: var(--text-secondary);">Цель (кг)</label>
+                        <input type="number" step="0.1" inputmode="decimal" id="setting-goal-weight" placeholder="90.0" class="liquid-input w-full rounded-xl px-3 py-2.5 text-sm font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] sm:text-xs font-bold uppercase tracking-wider mb-1.5" style="color: var(--text-secondary);">Рост (см)</label>
+                        <input type="number" step="1" min="100" max="250" inputmode="numeric" id="setting-height" placeholder="182" class="liquid-input w-full rounded-xl px-3 py-2.5 text-sm font-mono">
+                    </div>
+                </div>
+                
+                <div class="pt-2 flex flex-col gap-2.5">
+                    <button onclick="saveSettings()" class="keep-white-text w-full py-3 rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 active:scale-95 text-white font-extrabold text-sm transition shadow-lg">
+                        Сохранить параметры
+                    </button>
+                    <button onclick="confirmResetData()" id="reset-btn" class="w-full py-2.5 rounded-xl bg-red-500/20 hover:bg-red-500/30 active:scale-95 text-xs font-bold border border-red-500/40 transition">
+                        Сбросить весь прогресс
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ГЛАВНЫЙ КОНТЕЙНЕР ПРИЛОЖЕНИЯ -->
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-3.5 sm:pt-7 space-y-4 sm:space-y-6">
+
+        <!-- ВЕРХНЯЯ ПАНЕЛЬ (HEADER) -->
+        <header class="liquid-card rounded-3xl p-3.5 sm:px-6 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+            <div class="flex items-center justify-between sm:justify-start gap-3 relative z-10">
+                <div class="flex items-center gap-3">
+                    <div class="glass-bicep-icon w-11 h-11 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center shrink-0">
+                        <span class="black-bicep-emoji text-2xl sm:text-[28px]">💪</span>
+                    </div>
+
+                    <div class="glass-island px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-2xl flex items-center gap-2">
+                        <h1 class="text-lg sm:text-2xl font-black tracking-tight uppercase">Get<span class="text-cyan-400">Bigger</span></h1>
+                        <span id="user-badge" class="text-[11px] sm:text-xs font-bold px-2 py-0.5 rounded-lg bg-cyan-500/20 border border-cyan-400/45 max-w-[110px] truncate">Атлет</span>
+                    </div>
+                </div>
+
+                <!-- Кнопки темы и настроек на мобильных вынесены вправо в верхний ряд для удобства -->
+                <div class="flex sm:hidden items-center gap-1.5">
+                    <button onclick="toggleTheme()" id="theme-toggle-btn-mobile" title="Переключить тему" class="p-2.5 rounded-xl glass-island active:scale-95 transition">
+                        <i data-lucide="sun" class="w-4 h-4 text-amber-400"></i>
+                    </button>
+                    <button onclick="openSettings()" title="Настройки профиля" class="p-2.5 rounded-xl glass-island active:scale-95 transition">
+                        <i data-lucide="settings" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Панель кнопок действий -->
+            <div class="flex items-center gap-2 relative z-10 w-full sm:w-auto">
+                <button onclick="openModal('install-modal')" class="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 rounded-xl glass-island hover:bg-white/15 active:scale-95 text-xs font-bold transition">
+                    <i data-lucide="download" class="w-4 h-4 text-cyan-400"></i>
+                    <span>Установить</span>
+                </button>
+
+                <button onclick="shareResult()" class="keep-white-text flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 active:scale-95 text-white text-xs font-extrabold transition shadow-lg shadow-cyan-500/25 border border-white/35">
+                    <i data-lucide="share-2" class="w-4 h-4"></i>
+                    <span>Поделиться</span>
+                </button>
+
+                <!-- Переключатель темы (Десктоп) -->
+                <button onclick="toggleTheme()" id="theme-toggle-btn" title="Переключить тему" class="hidden sm:flex p-2 rounded-xl glass-island hover:bg-white/15 transition">
+                    <i data-lucide="sun" class="w-4 h-4 text-amber-400"></i>
+                </button>
+
+                <!-- Настройки (Десктоп) -->
+                <button onclick="openSettings()" title="Настройки профиля" class="hidden sm:flex p-2 rounded-xl glass-island hover:bg-white/15 transition">
+                    <i data-lucide="settings" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- ОСНОВНАЯ СЕТКА ПРИЛОЖЕНИЯ -->
+        <main class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start">
+
+            <!-- ЛЕВАЯ КОЛОНКА (5 колонок): Чекин, Стрик и Недельный календарь -->
+            <div class="lg:col-span-5 space-y-4 sm:space-y-6">
+
+                <!-- Карточка ежедневного чекина -->
+                <section class="liquid-card rounded-3xl p-4 sm:p-6 space-y-4 sm:space-y-5">
+                    <div class="flex items-center justify-between relative z-10">
+                        <span class="glass-island px-3 py-1 rounded-xl inline-flex items-center gap-2 text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-emerald-400">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span> Чекин дня
+                        </span>
+                        <span id="today-date-label" class="glass-island text-xs font-bold px-3 py-1 rounded-xl" style="color: var(--text-secondary);"></span>
+                    </div>
+
+                    <div class="glass-island p-3.5 sm:p-4 rounded-2xl relative z-10">
+                        <h2 class="text-lg sm:text-xl font-extrabold tracking-tight">Отметь тренировку сегодня</h2>
+                        <p class="text-xs mt-1 font-medium" style="color: var(--text-secondary);">Выбери формат активности и закрепи свой прогресс.</p>
+                    </div>
+
+                    <!-- Селектор типа тренировки -->
+                    <div class="grid grid-cols-4 gap-2 sm:gap-2.5 relative z-10" id="activity-selector">
+                        <button type="button" data-type="Силовая / Зал" data-emoji="🏋️" onclick="selectActivity(this)" class="activity-btn active flex flex-col items-center justify-center p-2.5 sm:p-3 rounded-2xl border border-cyan-400/80 bg-cyan-500/20 active:scale-95 transition">
+                            <span class="text-lg sm:text-xl mb-1">🏋️</span>
+                            <span class="text-[11px] font-extrabold">Зал</span>
+                        </button>
+                        <button type="button" data-type="Кардио / Бег" data-emoji="🏃" onclick="selectActivity(this)" class="activity-btn flex flex-col items-center justify-center p-2.5 sm:p-3 rounded-2xl glass-island opacity-80 hover:opacity-100 active:scale-95 transition">
+                            <span class="text-lg sm:text-xl mb-1">🏃</span>
+                            <span class="text-[11px] font-bold">Кардио</span>
+                        </button>
+                        <button type="button" data-type="Домашняя" data-emoji="💪" onclick="selectActivity(this)" class="activity-btn flex flex-col items-center justify-center p-2.5 sm:p-3 rounded-2xl glass-island opacity-80 hover:opacity-100 active:scale-95 transition">
+                            <span class="text-lg sm:text-xl mb-1">💪</span>
+                            <span class="text-[11px] font-bold">Дома</span>
+                        </button>
+                        <button type="button" data-type="Растяжка / Йога" data-emoji="🧘" onclick="selectActivity(this)" class="activity-btn flex flex-col items-center justify-center p-2.5 sm:p-3 rounded-2xl glass-island opacity-80 hover:opacity-100 active:scale-95 transition">
+                            <span class="text-lg sm:text-xl mb-1">🧘</span>
+                            <span class="text-[11px] font-bold">Йога</span>
+                        </button>
+                    </div>
+
+                    <!-- Поле короткой заметки -->
+                    <div class="relative z-10">
+                        <div class="relative">
+                            <i data-lucide="pen-line" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 opacity-60"></i>
+                            <input type="text" id="today-note-input" maxlength="80" placeholder="Заметка: жим 100 кг, спина, 5 км..." class="liquid-input w-full rounded-xl pl-10 pr-4 py-2.5 text-sm font-medium">
+                        </div>
+                    </div>
+
+                    <!-- Главная кнопка чекина -->
+                    <div class="relative z-10">
+                        <button id="checkin-btn" onclick="toggleTodayCheckin()" class="keep-white-text liquid-checkin-btn w-full py-4 px-5 rounded-2xl text-white font-black text-base sm:text-lg flex items-center justify-center gap-2.5 transition active:scale-[0.98] cursor-pointer">
+                            <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+                            <span>Я потренировался сегодня!</span>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- Карточка стриков и КОМПАКТНОГО НЕДЕЛЬНОГО КАЛЕНДАРЯ -->
+                <section class="liquid-card rounded-3xl p-4 sm:p-6 space-y-4 sm:space-y-5">
+                    <div class="grid grid-cols-3 gap-2.5 sm:gap-3 relative z-10">
+                        <div class="glass-island rounded-2xl p-3 sm:p-3.5 text-center border-orange-400/40">
+                            <div class="text-lg sm:text-xl mb-0.5">🔥</div>
+                            <div id="stat-streak" class="text-2xl sm:text-3xl font-black font-mono text-orange-400">0</div>
+                            <div class="text-[10px] font-extrabold uppercase tracking-wider mt-0.5" style="color: var(--text-secondary);">Стрик (дн.)</div>
+                        </div>
+                        <div class="glass-island rounded-2xl p-3 sm:p-3.5 text-center">
+                            <div class="text-lg sm:text-xl mb-0.5">🏆</div>
+                            <div id="stat-best-streak" class="text-2xl sm:text-3xl font-black font-mono text-amber-400">0</div>
+                            <div class="text-[10px] font-extrabold uppercase tracking-wider mt-0.5" style="color: var(--text-secondary);">Рекорд</div>
+                        </div>
+                        <div class="glass-island rounded-2xl p-3 sm:p-3.5 text-center">
+                            <div class="text-lg sm:text-xl mb-0.5">⚡</div>
+                            <div id="stat-total" class="text-2xl sm:text-3xl font-black font-mono text-cyan-400">0</div>
+                            <div class="text-[10px] font-extrabold uppercase tracking-wider mt-0.5" style="color: var(--text-secondary);">Всего</div>
+                        </div>
+                    </div>
+
+                    <div class="relative z-10 space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="glass-island px-3 py-1 rounded-xl text-xs font-extrabold flex items-center gap-1.5">
+                                <i data-lucide="calendar-days" class="w-4 h-4 text-cyan-400"></i> Неделя
+                            </span>
+                            <button onclick="openTwoYearCalendar()" class="px-3 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 active:scale-95 border border-cyan-400/50 text-xs font-extrabold flex items-center gap-1.5 transition shadow-sm">
+                                <i data-lucide="maximize-2" class="w-3.5 h-3.5 text-cyan-400"></i>
+                                <span>Календарь на 2 года</span>
+                            </button>
+                        </div>
+
+                        <div id="current-week-grid" class="grid grid-cols-7 gap-1.5 sm:gap-2 glass-island p-2 sm:p-3 rounded-2xl"></div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- ПРАВАЯ КОЛОНКА (7 колонок): Трекер веса и Расширенные достижения -->
+            <div class="lg:col-span-7 space-y-4 sm:space-y-6">
+
+                <!-- Секция контроля веса и графика -->
+                <section class="liquid-card rounded-3xl p-4 sm:p-6 space-y-4 sm:space-y-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 border-b border-white/15 pb-4 relative z-10">
+                        <div class="glass-island px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-2xl">
+                            <h2 class="text-base sm:text-lg font-extrabold flex items-center gap-2">
+                                <i data-lucide="scale" class="w-5 h-5 text-cyan-400"></i> Контроль веса
+                            </h2>
+                            <p class="text-xs mt-0.5 font-medium" style="color: var(--text-secondary);">Динамика массы тела и индекс ИМТ</p>
+                        </div>
+
+                        <form onsubmit="addWeightEntry(event)" class="flex items-center gap-2 w-full sm:w-auto">
+                            <div class="relative flex-1 sm:flex-initial">
+                                <input type="number" step="0.1" min="30" max="300" inputmode="decimal" id="weight-input" required placeholder="82.5" class="liquid-input w-full sm:w-32 rounded-xl pl-3.5 pr-8 py-2.5 font-mono text-sm font-bold">
+                                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold opacity-75">кг</span>
+                            </div>
+                            <button type="submit" class="keep-white-text px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 active:scale-95 text-white font-extrabold text-sm transition shadow-lg shadow-cyan-500/25 flex items-center justify-center gap-1.5 border border-white/30 shrink-0">
+                                <i data-lucide="plus" class="w-4 h-4"></i> Записать
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Островки метрик веса + ИМТ -->
+                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 sm:gap-3 relative z-10">
+                        <div class="glass-island p-3 sm:p-3.5 rounded-2xl">
+                            <div class="text-[11px] font-bold" style="color: var(--text-secondary);">Старт</div>
+                            <div id="w-start" class="text-base sm:text-lg font-extrabold font-mono mt-0.5">— кг</div>
+                        </div>
+                        <div class="glass-island p-3 sm:p-3.5 rounded-2xl border-cyan-400/50">
+                            <div class="text-[11px] text-cyan-400 font-extrabold">Текущий</div>
+                            <div id="w-current" class="text-base sm:text-lg font-black font-mono mt-0.5">— кг</div>
+                        </div>
+                        <div class="glass-island p-3 sm:p-3.5 rounded-2xl">
+                            <div class="text-[11px] font-bold" style="color: var(--text-secondary);">Разница</div>
+                            <div id="w-diff" class="text-base sm:text-lg font-extrabold font-mono mt-0.5 text-emerald-400">0.0 кг</div>
+                        </div>
+                        <div class="glass-island p-3 sm:p-3.5 rounded-2xl">
+                            <div class="text-[11px] font-bold flex justify-between items-center" style="color: var(--text-secondary);">
+                                <span>Цель</span>
+                                <button onclick="openSettings()" class="text-cyan-400 hover:underline text-[10px] font-extrabold px-1">изм.</button>
+                            </div>
+                            <div id="w-goal" class="text-base sm:text-lg font-extrabold font-mono mt-0.5 text-amber-400">— кг</div>
+                        </div>
+                        <div class="glass-island p-3 sm:p-3.5 rounded-2xl col-span-2 sm:col-span-1">
+                            <div class="text-[11px] font-bold" style="color: var(--text-secondary);">ИМТ</div>
+                            <div id="w-bmi" class="text-base sm:text-lg font-extrabold font-mono mt-0.5">—</div>
+                        </div>
+                    </div>
+
+                    <!-- Прогресс-бар к цели -->
+                    <div id="goal-progress-wrapper" class="hidden space-y-1.5 relative z-10 glass-island p-3.5 rounded-2xl">
+                        <div class="flex justify-between text-xs font-extrabold">
+                            <span style="color: var(--text-secondary);">Прогресс к цели</span>
+                            <span id="goal-progress-text" class="text-cyan-400 font-mono">0%</span>
+                        </div>
+                        <div class="w-full h-3 bg-black/25 rounded-full overflow-hidden p-0.5 border border-white/10">
+                            <div id="goal-progress-bar" class="h-full bg-gradient-to-r from-cyan-400 via-blue-500 to-emerald-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- График и история замеров -->
+                    <div class="grid grid-cols-1 xl:grid-cols-12 gap-3.5 sm:gap-4 items-stretch relative z-10">
+                        <div class="xl:col-span-8 glass-island rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between relative">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-extrabold" style="color: var(--text-secondary);">График динамики веса</span>
+                                <span class="text-[11px] font-mono opacity-75">До 14 замеров</span>
+                            </div>
+                            <div id="weight-chart-container" class="w-full h-44 sm:h-52 flex items-center justify-center relative"></div>
+                            <div id="chart-tooltip" class="hidden absolute z-30 pointer-events-none px-2.5 py-1.5 rounded-xl bg-slate-950/95 text-white text-xs font-mono border border-cyan-400/50 shadow-xl"></div>
+                        </div>
+
+                        <div class="xl:col-span-4 glass-island rounded-2xl p-3.5 sm:p-4 flex flex-col">
+                            <div class="text-xs font-extrabold mb-2.5" style="color: var(--text-secondary);">История замеров</div>
+                            <div id="weight-history-list" class="scroll-touch space-y-2 max-h-44 sm:max-h-52 overflow-y-auto pr-1 flex-1"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- СЕКЦИЯ РАСШИРЕННЫХ ДОСТИЖЕНИЙ -->
+                <section class="liquid-card rounded-3xl p-4 sm:p-6 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2.5 relative z-10">
+                        <div class="glass-island px-3 py-2 rounded-2xl flex items-center gap-2">
+                            <i data-lucide="trophy" class="w-5 h-5 text-amber-400"></i>
+                            <h2 class="text-base sm:text-lg font-extrabold">Достижения</h2>
+                            <span id="achievements-count" class="text-xs font-mono font-extrabold px-2 py-0.5 rounded-lg bg-amber-500/20 border border-amber-400/45">0 / 0</span>
+                        </div>
+
+                        <div id="category-progress-pill" class="glass-island px-3 py-1.5 rounded-xl text-xs font-extrabold font-mono">
+                            Вкладка: 0 / 0
+                        </div>
+                    </div>
+
+                    <!-- Вкладки по категориям (горизонтальный скролл на узких экранах) -->
+                    <div id="achievement-tabs-bar" class="scroll-touch flex items-center gap-1.5 glass-island p-1.5 rounded-2xl text-xs font-extrabold relative z-10 overflow-x-auto"></div>
+
+                    <!-- Прогресс-бар текущей вкладки достижений -->
+                    <div class="w-full h-2.5 bg-black/20 rounded-full overflow-hidden p-0.5 border border-white/15 relative z-10">
+                        <div id="ach-category-bar" class="h-full bg-gradient-to-r from-amber-400 via-orange-400 to-cyan-400 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+
+                    <div id="achievements-grid" class="scroll-touch grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-2.5 max-h-[380px] sm:max-h-[420px] overflow-y-auto pr-1 relative z-10"></div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // --- 1. НАСТРОЙКА PWA И ГЕНЕРАЦИЯ ИКОНКИ ПРИЛОЖЕНИЯ ---
+        let deferredInstallPrompt = null;
+
+        function initPwaCapabilities() {
+            const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+                <defs>
+                    <linearGradient id="whiteGlass" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#ffffff"/>
+                        <stop offset="100%" stop-color="#e2e8f0"/>
+                    </linearGradient>
+                    <radialGradient id="halo" cx="50%" cy="50%" r="45%">
+                        <stop offset="0%" stop-color="#ffffff" stop-opacity="1"/>
+                        <stop offset="60%" stop-color="#cbd5e1" stop-opacity="0.75"/>
+                        <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+                    </radialGradient>
+                    <linearGradient id="glare" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
+                        <stop offset="50%" stop-color="#ffffff" stop-opacity="0.25"/>
+                        <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+                    </linearGradient>
+                    <filter id="blackMono">
+                        <feColorMatrix type="matrix" values="0 0 0 0 0.04  0 0 0 0 0.05  0 0 0 0 0.08  0 0 0 1 0"/>
+                    </filter>
+                </defs>
+                <rect x="8" y="8" width="496" height="496" rx="112" fill="url(#whiteGlass)" stroke="#ffffff" stroke-width="12"/>
+                <circle cx="256" cy="262" r="190" fill="url(#halo)"/>
+                <text x="256" y="345" font-size="255" text-anchor="middle" filter="url(#blackMono)" font-family="Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, sans-serif">💪</text>
+                <path d="M 120 12 L 420 12 L 12 340 L 12 120 Q 12 12 120 12 Z" fill="url(#glare)"/>
+            </svg>`;
+            const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+
+            let favicon = document.querySelector("link[rel~='icon']");
+            if (!favicon) {
+                favicon = document.createElement('link');
+                favicon.rel = 'icon';
+                document.head.appendChild(favicon);
+            }
+            favicon.href = iconUrl;
+
+            let appleTouch = document.querySelector("link[rel='apple-touch-icon']");
+            if (!appleTouch) {
+                appleTouch = document.createElement('link');
+                appleTouch.rel = 'apple-touch-icon';
+                document.head.appendChild(appleTouch);
+            }
+            appleTouch.href = iconUrl;
+
+            const manifest = {
+                name: 'GetBigger — Трекер тренировок и рекордов',
+                short_name: 'GetBigger',
+                description: 'Локальный трекер тренировок, веса и силовых достижений',
+                start_url: location.href,
+                display: 'standalone',
+                orientation: 'portrait-primary',
+                background_color: '#030407',
+                theme_color: '#030407',
+                icons: [
+                    { src: iconUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+                    { src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+                ]
+            };
+
+            try {
+                const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+                const manifestLink = document.createElement('link');
+                manifestLink.rel = 'manifest';
+                manifestLink.href = URL.createObjectURL(manifestBlob);
+                document.head.appendChild(manifestLink);
+            } catch (e) {}
+
+            if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
+                const swCode = `
+                    self.addEventListener('install', (e) => self.skipWaiting());
+                    self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+                    self.addEventListener('fetch', (e) => {
+                        e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+                    });
+                `;
+                try {
+                    const swBlob = new Blob([swCode], { type: 'application/javascript' });
+                    navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+                } catch (e) {}
+            }
+
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                deferredInstallPrompt = e;
+                const box = document.getElementById('native-install-box');
+                if (box) box.classList.remove('hidden');
+            });
+        }
+
+        async function triggerPwaInstall() {
+            if (!deferredInstallPrompt) return;
+            deferredInstallPrompt.prompt();
+            await deferredInstallPrompt.userChoice;
+            deferredInstallPrompt = null;
+            const box = document.getElementById('native-install-box');
+            if (box) box.classList.add('hidden');
+        }
+
+        function downloadStandaloneApp() {
+            const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+            const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'GetBigger.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Файл GetBigger.html скачан!');
+        }
+
+        // --- 2. ЭФФЕКТ БЛИКА ОТ КУРСОРА (ТОЛЬКО ДЛЯ УСТРОЙСТВ С МЫШЬЮ) ---
+        if (window.matchMedia('(hover: hover)').matches) {
+            document.addEventListener('mousemove', (e) => {
+                document.querySelectorAll('.liquid-card').forEach(card => {
+                    const rect = card.getBoundingClientRect();
+                    card.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`);
+                    card.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
+                });
+            }, { passive: true });
+        }
+
+        // --- 3. СОСТОЯНИЕ И СПИСОК ДОСТИЖЕНИЙ ---
+        const STORAGE_KEY = 'getbigger_glass_v1';
+        const DB_NAME = 'GetBiggerDB';
+        const DB_STORE = 'progressStore';
+
+        const ACHIEVEMENT_CATEGORIES = [
+            { id: 'bench', label: '🏋️ Жим' },
+            { id: 'squat', label: '🦵 Присед' },
+            { id: 'deadlift', label: '⛓️ Тяга' },
+            { id: 'bicep', label: '💪 Бицепс' },
+            { id: 'streak', label: '🔥 Стрики' },
+            { id: 'other', label: '⚡ Разное' }
+        ];
+
+        function generateStepAchievements(prefix, category, titleTemplate, startKg, endKg, stepKg, icon) {
+            const list = [];
+            for (let w = startKg; w <= endKg + 0.001; w = +(w + stepKg).toFixed(1)) {
+                const weightStr = Number.isInteger(w) ? `${w}` : `${w.toFixed(1)}`;
+                list.push({
+                    id: `${prefix}_${weightStr.replace('.', '_')}`,
+                    category,
+                    manual: true,
+                    title: `${titleTemplate} ${weightStr} кг`,
+                    desc: `Вес: ${weightStr} кг`,
+                    icon
+                });
+            }
+            return list;
+        }
+
+        const ACHIEVEMENTS = [
+            ...generateStepAchievements('bench', 'bench', 'Жим лёжа', 40, 120, 2.5, '🏋️'),
+            ...generateStepAchievements('squat', 'squat', 'Присед', 50, 150, 2.5, '🦵'),
+            ...generateStepAchievements('deadlift', 'deadlift', 'Становая', 60, 180, 2.5, '⛓️'),
+            ...generateStepAchievements('bicep', 'bicep', 'Бицепс', 15, 65, 2.5, '💪'),
+
+            { id: 'first_step', category: 'streak', manual: false, title: 'Первый подход', desc: '1 тренировка', icon: '👟', check: (s) => Object.keys(s.workouts).length >= 1 },
+            { id: 'streak_3', category: 'streak', manual: false, title: 'Ритм 3 дня', desc: 'Стрик 3 дня', icon: '⚡', check: (s) => s.bestStreak >= 3 },
+            { id: 'streak_7', category: 'streak', manual: false, title: 'Неделя железа', desc: 'Стрик 7 дней', icon: '🔥', check: (s) => s.bestStreak >= 7 },
+            { id: 'streak_14', category: 'streak', manual: false, title: 'Две недели', desc: 'Стрик 14 дней', icon: '🛡️', check: (s) => s.bestStreak >= 14 },
+            { id: 'streak_30', category: 'streak', manual: false, title: 'Месяц силы', desc: 'Стрик 30 дней', icon: '👑', check: (s) => s.bestStreak >= 30 },
+            { id: 'streak_60', category: 'streak', manual: false, title: 'Машина', desc: 'Стрик 60 дней', icon: '🤖', check: (s) => s.bestStreak >= 60 },
+            { id: 'streak_100', category: 'streak', manual: false, title: 'Сотня дней', desc: 'Стрик 100 дней', icon: '💎', check: (s) => s.bestStreak >= 100 },
+            { id: 'streak_180', category: 'streak', manual: false, title: 'Полгода', desc: 'Стрик 180 дней', icon: '🏛️', check: (s) => s.bestStreak >= 180 },
+            { id: 'streak_365', category: 'streak', manual: false, title: 'Год титана', desc: 'Стрик 365 дней', icon: '🏆', check: (s) => s.bestStreak >= 365 },
+            { id: 'workouts_50', category: 'streak', manual: false, title: '50 тренировок', desc: 'Всего 50 занятий', icon: '🎯', check: (s) => Object.keys(s.workouts).length >= 50 },
+
+            { id: 'pullups_5', category: 'other', manual: true, title: '5 подтягиваний', desc: 'Чистая техника', icon: '🦅' },
+            { id: 'pullups_10', category: 'other', manual: true, title: '10 подтягиваний', desc: 'Уверенный хват', icon: '🦅' },
+            { id: 'pullups_15', category: 'other', manual: true, title: '15 подтягиваний', desc: 'Мощная спина', icon: '🦅' },
+            { id: 'pullups_20', category: 'other', manual: true, title: '20 подтягиваний', desc: 'Мастер турника', icon: '👑' },
+            { id: 'dips_15', category: 'other', manual: true, title: '15 брусьев', desc: 'Своим весом', icon: '💥' },
+            { id: 'dips_plus10', category: 'other', manual: true, title: 'Брусья +10 кг', desc: 'С отягощением', icon: '💥' },
+            { id: 'dips_plus20', category: 'other', manual: true, title: 'Брусья +20 кг', desc: 'Тяжёлые брусья', icon: '🔥' },
+            { id: 'dips_plus30', category: 'other', manual: true, title: 'Брусья +30 кг', desc: 'Мощь трицепса', icon: '🦍' },
+            { id: 'ohp_40', category: 'other', manual: true, title: 'Жим стоя 40 кг', desc: 'Армейский жим', icon: '🗿' },
+            { id: 'ohp_50', category: 'other', manual: true, title: 'Жим стоя 50 кг', desc: 'Сильные плечи', icon: '🗿' },
+            { id: 'ohp_60', category: 'other', manual: true, title: 'Жим стоя 60 кг', desc: 'Плечи-пушки', icon: '⚡' },
+            { id: 'tonnage_3t', category: 'other', manual: true, title: 'Тоннаж 3 т', desc: 'За тренировку', icon: '🚛' },
+            { id: 'tonnage_5t', category: 'other', manual: true, title: 'Тоннаж 5 т', desc: 'За тренировку', icon: '🚛' },
+            { id: 'tonnage_10t', category: 'other', manual: true, title: 'Тоннаж 10 т', desc: 'За тренировку', icon: '🚀' }
+        ];
+
+        let state = {
+            theme: 'dark',
+            userName: 'Атлет',
+            startWeight: null,
+            goalWeight: null,
+            heightCm: null,
+            workouts: {},
+            weights: [],
+            bestStreak: 0,
+            manualAchievements: {}
+        };
+
+        let selectedActivity = { type: 'Силовая / Зал', emoji: '🏋️' };
+        let editingDayStr = null;
+        let currentAchTab = 'bench';
+        let twoYearFilter = 'all';
+
+        // --- 4. ДВОЙНОЕ ЛОКАЛЬНОЕ СОХРАНЕНИЕ ---
+        function openIndexedDB() {
+            return new Promise((resolve, reject) => {
+                if (!window.indexedDB) return reject();
+                const req = indexedDB.open(DB_NAME, 1);
+                req.onupgradeneeded = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains(DB_STORE)) db.createObjectStore(DB_STORE);
+                };
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject();
+            });
+        }
+
+        async function saveToIndexedDB(data) {
+            try {
+                const db = await openIndexedDB();
+                const tx = db.transaction(DB_STORE, 'readwrite');
+                tx.objectStore(DB_STORE).put(data, 'mainState');
+            } catch (e) {}
+        }
+
+        async function loadFromIndexedDB() {
+            try {
+                const db = await openIndexedDB();
+                return new Promise((resolve) => {
+                    const tx = db.transaction(DB_STORE, 'readonly');
+                    const req = tx.objectStore(DB_STORE).get('mainState');
+                    req.onsuccess = () => resolve(req.result || null);
+                    req.onerror = () => resolve(null);
+                });
+            } catch (e) {
+                return null;
+            }
+        }
+
+        async function loadState() {
+            let loaded = null;
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) loaded = JSON.parse(raw);
+            } catch (e) {}
+
+            if (!loaded) {
+                loaded = await loadFromIndexedDB();
+            }
+
+            if (loaded) {
+                state = { ...state, ...loaded };
+                if (!state.manualAchievements) state.manualAchievements = {};
+            }
+            applyTheme(state.theme);
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {}
+            saveToIndexedDB(state);
+        }
+
+        // --- 5. ПЕРЕКЛЮЧЕНИЕ ТЕМ ---
+        function applyTheme(theme) {
+            const html = document.documentElement;
+            const btnDesktop = document.getElementById('theme-toggle-btn');
+            const btnMobile = document.getElementById('theme-toggle-btn-mobile');
+            const metaTheme = document.querySelector("meta[name='theme-color']");
+
+            if (theme === 'frost') {
+                html.classList.remove('dark');
+                html.classList.add('frost');
+                if (metaTheme) metaTheme.setAttribute('content', '#dce5f2');
+                const iconHtml = `<i data-lucide="moon" class="w-4 h-4 text-slate-800"></i>`;
+                if (btnDesktop) btnDesktop.innerHTML = iconHtml;
+                if (btnMobile) btnMobile.innerHTML = iconHtml;
+            } else {
+                html.classList.remove('frost');
+                html.classList.add('dark');
+                if (metaTheme) metaTheme.setAttribute('content', '#030407');
+                const iconHtml = `<i data-lucide="sun" class="w-4 h-4 text-amber-400"></i>`;
+                if (btnDesktop) btnDesktop.innerHTML = iconHtml;
+                if (btnMobile) btnMobile.innerHTML = iconHtml;
+            }
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function toggleTheme() {
+            state.theme = state.theme === 'dark' ? 'frost' : 'dark';
+            applyTheme(state.theme);
+            saveState();
+        }
+
+        // --- 6. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ---
+        function getTodayStr() {
+            return formatDateLocal(new Date());
+        }
+
+        function formatDateLocal(dateObj) {
+            const y = dateObj.getFullYear();
+            const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const d = String(dateObj.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function formatReadableDate(dateStr) {
+            const [y, m, d] = dateStr.split('-');
+            const months = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+            return `${parseInt(d)} ${months[parseInt(m) - 1]} ${y}`;
+        }
+
+        function formatShortDate(dateStr) {
+            const [, m, d] = dateStr.split('-');
+            const months = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+            return `${parseInt(d)} ${months[parseInt(m) - 1]}`;
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const accent = type === 'error' ? 'border-red-400/70 bg-red-950/90 text-red-100' :
+                           'border-white/25 bg-slate-900/90 text-white';
+
+            toast.className = `${accent} backdrop-blur-xl px-4 py-3 rounded-2xl shadow-2xl border text-xs sm:text-sm font-bold flex items-center gap-2 transform transition-all duration-300 translate-y-4 opacity-0 pointer-events-auto max-w-sm`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => toast.classList.remove('translate-y-4', 'opacity-0'));
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 2800);
+        }
+
+        // --- 7. ТРЕНИРОВКИ И СТРИКИ ---
+        function selectActivity(btn) {
+            document.querySelectorAll('.activity-btn').forEach(b => {
+                b.classList.remove('active', 'border-cyan-400/80', 'bg-cyan-500/20');
+                b.classList.add('glass-island', 'opacity-80');
+            });
+            btn.classList.add('active', 'border-cyan-400/80', 'bg-cyan-500/20');
+            btn.classList.remove('glass-island', 'opacity-80');
+            selectedActivity = { type: btn.dataset.type, emoji: btn.dataset.emoji };
+        }
+
+        function calculateStreaks() {
+            const todayStr = getTodayStr();
+            const pastOrTodayDates = Object.keys(state.workouts).filter(d => d <= todayStr).sort();
+            if (pastOrTodayDates.length === 0) {
+                return { current: 0, best: state.bestStreak || 0 };
+            }
+
+            let maxStreak = 1;
+            let tempStreak = 1;
+            for (let i = 1; i < pastOrTodayDates.length; i++) {
+                const prev = new Date(pastOrTodayDates[i - 1] + 'T00:00:00');
+                const curr = new Date(pastOrTodayDates[i] + 'T00:00:00');
+                const diffDays = Math.round((curr - prev) / (1000 * 60 * 60 * 24));
+                if (diffDays === 1) {
+                    tempStreak++;
+                    if (tempStreak > maxStreak) maxStreak = tempStreak;
+                } else {
+                    tempStreak = 1;
+                }
+            }
+
+            const yesterday = new Date();
+            yesterday.setDate(yesterday.getDate() - 1);
+            const yesterdayStr = formatDateLocal(yesterday);
+
+            let currentStreak = 0;
+            let checkDate = null;
+
+            if (state.workouts[todayStr]) {
+                checkDate = new Date(todayStr + 'T00:00:00');
+            } else if (state.workouts[yesterdayStr]) {
+                checkDate = new Date(yesterdayStr + 'T00:00:00');
+            }
+
+            while (checkDate) {
+                const str = formatDateLocal(checkDate);
+                if (state.workouts[str]) {
+                    currentStreak++;
+                    checkDate.setDate(checkDate.getDate() - 1);
+                } else {
+                    break;
+                }
+            }
+
+            state.bestStreak = Math.max(state.bestStreak || 0, maxStreak, currentStreak);
+            return { current: currentStreak, best: state.bestStreak };
+        }
+
+        function toggleTodayCheckin() {
+            const today = getTodayStr();
+            const noteInput = document.getElementById('today-note-input');
+
+            if (state.workouts[today]) {
+                delete state.workouts[today];
+                showToast('Отметка за сегодня снята');
+            } else {
+                const noteText = noteInput.value.trim();
+                state.workouts[today] = {
+                    type: selectedActivity.type,
+                    emoji: selectedActivity.emoji,
+                    note: noteText
+                };
+
+                if (typeof confetti === 'function') {
+                    confetti({
+                        particleCount: 65,
+                        spread: 55,
+                        origin: { y: 0.7 },
+                        colors: ['#06b6d4', '#10b981', '#3b82f6']
+                    });
+                }
+                showToast(`Засчитано: ${selectedActivity.type}!`);
+            }
+            calculateStreaks();
+            saveState();
+            renderAll();
+        }
+
+        // --- 8. КАЛЕНДАРИ ---
+        function renderCurrentWeek() {
+            const grid = document.getElementById('current-week-grid');
+            grid.innerHTML = '';
+            const todayStr = getTodayStr();
+            const now = new Date();
+            const dayOfWeek = now.getDay();
+            const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+
+            const monday = new Date(now);
+            monday.setDate(now.getDate() + diffToMonday);
+
+            const dayNames = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+
+            for (let i = 0; i < 7; i++) {
+                const d = new Date(monday);
+                d.setDate(monday.getDate() + i);
+                const dStr = formatDateLocal(d);
+                const workout = state.workouts[dStr];
+                const isToday = dStr === todayStr;
+                const isFuture = dStr > todayStr;
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.onclick = () => openDayModal(dStr);
+
+                let style = 'glass-island opacity-80 hover:opacity-100';
+                if (workout) {
+                    style = isFuture
+                        ? 'bg-cyan-500/20 border-cyan-400/70 border-dashed opacity-100'
+                        : 'bg-gradient-to-br from-emerald-500/30 to-cyan-500/30 border-emerald-400/80 opacity-100 shadow-sm';
+                }
+                if (isToday) {
+                    style += ' ring-2 ring-cyan-400';
+                }
+
+                btn.className = `rounded-xl sm:rounded-2xl py-2 px-1 sm:p-2 border flex flex-col items-center justify-center gap-0.5 sm:gap-1 transition active:scale-95 cursor-pointer ${style}`;
+                btn.innerHTML = `
+                    <span class="text-[10px] font-extrabold uppercase" style="color: var(--text-secondary);">${dayNames[i]}</span>
+                    <span class="text-xs font-mono font-black">${d.getDate()}</span>
+                    <span class="text-sm h-5 flex items-center justify-center">${workout ? workout.emoji : '·'}</span>
+                `;
+                grid.appendChild(btn);
+            }
+        }
+
+        function openTwoYearCalendar() {
+            twoYearFilter = 'all';
+            renderTwoYearCalendar();
+            openModal('two-year-modal');
+            setTimeout(() => scrollToCurrentMonth(), 80);
+        }
+
+        function setTwoYearFilter(yearVal) {
+            twoYearFilter = yearVal;
+            renderTwoYearCalendar();
+        }
+
+        function scrollToCurrentMonth() {
+            const el = document.getElementById('current-month-card');
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function renderTwoYearCalendar() {
+            const grid = document.getElementById('two-year-grid');
+            const tabsContainer = document.getElementById('year-filter-tabs');
+            const now = new Date();
+            const startYear = now.getFullYear();
+            const startMonth = now.getMonth();
+            const todayStr = getTodayStr();
+
+            const years = [startYear, startYear + 1, startYear + 2];
+            tabsContainer.innerHTML = `
+                <button onclick="setTwoYearFilter('all')" class="px-2.5 py-1 rounded-lg text-xs font-extrabold whitespace-nowrap transition ${twoYearFilter === 'all' ? 'bg-cyan-500/25 text-cyan-400 border border-cyan-400/40' : 'opacity-70 hover:opacity-100'}">Все</button>
+                ${years.map(y => `
+                    <button onclick="setTwoYearFilter(${y})" class="px-2.5 py-1 rounded-lg text-xs font-extrabold font-mono whitespace-nowrap transition ${twoYearFilter === y ? 'bg-cyan-500/25 text-cyan-400 border border-cyan-400/40' : 'opacity-70 hover:opacity-100'}">${y}</button>
+                `).join('')}
+            `;
+
+            const monthNames = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+            const shortDays = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+
+            let html = '';
+
+            for (let offset = 0; offset <= 24; offset++) {
+                const mDate = new Date(startYear, startMonth + offset, 1);
+                const year = mDate.getFullYear();
+                const month = mDate.getMonth();
+
+                if (twoYearFilter !== 'all' && year !== twoYearFilter) continue;
+
+                const isCurrentMonth = (year === startYear && month === startMonth);
+                const firstDayIdx = (mDate.getDay() + 6) % 7;
+                const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+                let cellsHtml = '';
+                for (let empty = 0; empty < firstDayIdx; empty++) {
+                    cellsHtml += `<div></div>`;
+                }
+
+                for (let day = 1; day <= daysInMonth; day++) {
+                    const dObj = new Date(year, month, day);
+                    const dStr = formatDateLocal(dObj);
+                    const workout = state.workouts[dStr];
+                    const isToday = dStr === todayStr;
+                    const isFuture = dStr > todayStr;
+
+                    let cellClass = 'glass-island hover:bg-white/15';
+                    if (workout) {
+                        cellClass = isFuture
+                            ? 'bg-cyan-500/25 border-cyan-400/80 border-dashed text-cyan-300 font-black'
+                            : 'bg-emerald-500/30 border-emerald-400/80 font-black';
+                    }
+                    if (isToday) {
+                        cellClass += ' ring-2 ring-amber-400';
+                    }
+
+                    cellsHtml += `
+                        <button type="button" onclick="openDayModal('${dStr}')" class="aspect-square rounded-lg border text-[11px] font-mono flex flex-col items-center justify-center active:scale-90 transition relative ${cellClass}">
+                            <span>${workout ? workout.emoji : day}</span>
+                            ${workout && workout.note ? '<span class="w-1 h-1 rounded-full bg-amber-400 absolute bottom-0.5"></span>' : ''}
+                        </button>
+                    `;
+                }
+
+                html += `
+                    <div ${isCurrentMonth ? 'id="current-month-card"' : ''} class="glass-island rounded-2xl p-3.5 space-y-2.5 ${isCurrentMonth ? 'border-cyan-400/60' : ''}">
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-extrabold">${monthNames[month]} <span class="font-mono text-cyan-400">${year}</span></span>
+                            ${isCurrentMonth ? '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-cyan-500/20 text-cyan-400">Текущий</span>' : ''}
+                        </div>
+                        <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold opacity-60">
+                            ${shortDays.map(d => `<div>${d}</div>`).join('')}
+                        </div>
+                        <div class="grid grid-cols-7 gap-1">
+                            ${cellsHtml}
+                        </div>
+                    </div>
+                `;
+            }
+
+            grid.innerHTML = html;
+        }
+
+        function openDayModal(dateStr) {
+            editingDayStr = dateStr;
+            const existing = state.workouts[dateStr];
+            const isFuture = dateStr > getTodayStr();
+            document.getElementById('day-modal-title').textContent = `${isFuture ? 'План на' : 'Тренировка за'} ${formatReadableDate(dateStr)}`;
+
+            const typeSelect = document.getElementById('day-modal-type');
+            const noteInput = document.getElementById('day-modal-note');
+            const deleteBtn = document.getElementById('day-modal-delete');
+
+            if (existing) {
+                typeSelect.value = `${existing.emoji}|${existing.type}`;
+                noteInput.value = existing.note || '';
+                deleteBtn.classList.remove('hidden');
+            } else {
+                typeSelect.value = `${selectedActivity.emoji}|${selectedActivity.type}`;
+                noteInput.value = '';
+                deleteBtn.classList.add('hidden');
+            }
+            openModal('day-modal');
+        }
+
+        function saveDayModal() {
+            if (!editingDayStr) return;
+            const [emoji, type] = document.getElementById('day-modal-type').value.split('|');
+            const note = document.getElementById('day-modal-note').value.trim();
+            state.workouts[editingDayStr] = { emoji, type, note };
+            calculateStreaks();
+            saveState();
+            renderAll();
+            if (!document.getElementById('two-year-modal').classList.contains('hidden')) {
+                renderTwoYearCalendar();
+            }
+            closeModal('day-modal');
+            showToast('Изменения сохранены');
+        }
+
+        function deleteDayModal() {
+            if (!editingDayStr || !state.workouts[editingDayStr]) return;
+            delete state.workouts[editingDayStr];
+            calculateStreaks();
+            saveState();
+            renderAll();
+            if (!document.getElementById('two-year-modal').classList.contains('hidden')) {
+                renderTwoYearCalendar();
+            }
+            closeModal('day-modal');
+            showToast('Запись удалена');
+        }
+
+        // --- 9. ДОСТИЖЕНИЯ ---
+        function setAchievementTab(tab) {
+            currentAchTab = tab;
+            renderAchievements();
+        }
+
+        function toggleManualAchievement(achId) {
+            const ach = ACHIEVEMENTS.find(a => a.id === achId);
+            if (!ach || !ach.manual) return;
+
+            if (state.manualAchievements[achId]) {
+                delete state.manualAchievements[achId];
+                showToast(`Достижение «${ach.title}» снято`);
+            } else {
+                state.manualAchievements[achId] = getTodayStr();
+                if (typeof confetti === 'function') {
+                    confetti({ particleCount: 60, spread: 55, origin: { y: 0.7 } });
+                }
+                showToast(`🏆 Разблокировано: ${ach.title}!`);
+            }
+            saveState();
+            renderAchievements();
+        }
+
+        function isAchievementUnlocked(ach) {
+            return ach.manual ? Boolean(state.manualAchievements[ach.id]) : ach.check(state);
+        }
+
+        function renderAchievements() {
+            const grid = document.getElementById('achievements-grid');
+            const tabsBar = document.getElementById('achievement-tabs-bar');
+            let totalUnlocked = 0;
+
+            ACHIEVEMENTS.forEach(ach => {
+                if (isAchievementUnlocked(ach)) totalUnlocked++;
+            });
+
+            tabsBar.innerHTML = ACHIEVEMENT_CATEGORIES.map(cat => {
+                const catItems = ACHIEVEMENTS.filter(a => a.category === cat.id);
+                const catUnlocked = catItems.filter(isAchievementUnlocked).length;
+                const isActive = currentAchTab === cat.id;
+
+                return `
+                    <button onclick="setAchievementTab('${cat.id}')" class="px-3 py-1.5 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap shrink-0 active:scale-95 ${
+                        isActive
+                            ? 'bg-cyan-500/25 border border-cyan-400/60 shadow-sm'
+                            : 'opacity-80 hover:opacity-100'
+                    }">
+                        <span>${cat.label}</span>
+                        <span class="text-[10px] font-mono px-1.5 py-0.5 rounded-md bg-black/15">${catUnlocked}/${catItems.length}</span>
+                    </button>
+                `;
+            }).join('');
+
+            const filtered = ACHIEVEMENTS.filter(a => a.category === currentAchTab);
+            const catUnlockedCount = filtered.filter(isAchievementUnlocked).length;
+            const catPct = filtered.length > 0 ? Math.round((catUnlockedCount / filtered.length) * 100) : 0;
+
+            document.getElementById('category-progress-pill').textContent = `${catUnlockedCount} / ${filtered.length} (${catPct}%)`;
+            document.getElementById('ach-category-bar').style.width = `${catPct}%`;
+
+            grid.innerHTML = filtered.map(ach => {
+                const unlocked = isAchievementUnlocked(ach);
+                const unlockDate = ach.manual && state.manualAchievements[ach.id] ? formatShortDate(state.manualAchievements[ach.id]) : '';
+
+                const clickAttr = ach.manual ? `onclick="toggleManualAchievement('${ach.id}')"` : '';
+                const cursorClass = ach.manual ? 'cursor-pointer active:scale-95' : '';
+
+                return `
+                    <div ${clickAttr} class="p-3 rounded-2xl border text-center transition flex flex-col items-center justify-between relative ${cursorClass} ${
+                        unlocked
+                            ? 'bg-gradient-to-b from-amber-500/30 to-orange-500/20 border-amber-400/80 shadow-md'
+                            : 'glass-island opacity-70 hover:opacity-95'
+                    }">
+                        <div class="w-full flex justify-between items-center text-[9px] font-extrabold uppercase tracking-wider mb-1">
+                            <span class="px-1.5 py-0.5 rounded bg-black/15">
+                                ${ach.manual ? 'Клик' : 'Авто'}
+                            </span>
+                            <span>${unlocked ? '✅' : (ach.manual ? '🔓' : '🔒')}</span>
+                        </div>
+                        <div class="text-xl my-0.5">${ach.icon}</div>
+                        <div class="text-xs font-extrabold leading-tight">${ach.title}</div>
+                        <div class="text-[10px] mt-1 font-semibold" style="color: var(--text-secondary);">
+                            ${unlocked && unlockDate ? `Взято: ${unlockDate}` : ach.desc}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('achievements-count').textContent = `${totalUnlocked} / ${ACHIEVEMENTS.length}`;
+        }
+
+        // --- 10. ВЕС И ГРАФИК ---
+        function addWeightEntry(e) {
+            e.preventDefault();
+            const input = document.getElementById('weight-input');
+            const val = parseFloat(input.value);
+            if (isNaN(val) || val < 30 || val > 300) return;
+
+            const today = getTodayStr();
+            const existingIdx = state.weights.findIndex(w => w.date === today);
+            if (existingIdx !== -1) {
+                state.weights[existingIdx].weight = val;
+            } else {
+                state.weights.push({ date: today, weight: val });
+            }
+
+            state.weights.sort((a, b) => a.date.localeCompare(b.date));
+            if (state.startWeight === null) state.startWeight = state.weights[0].weight;
+
+            input.value = '';
+            input.blur();
+            saveState();
+            renderAll();
+            showToast(`Вес ${val.toFixed(1)} кг записан!`);
+        }
+
+        function deleteWeightEntry(index) {
+            state.weights.splice(index, 1);
+            saveState();
+            renderAll();
+        }
+
+        function renderWeightSection() {
+            const hasWeights = state.weights.length > 0;
+            const startW = state.startWeight !== null ? state.startWeight : (hasWeights ? state.weights[0].weight : null);
+            const currentW = hasWeights ? state.weights[state.weights.length - 1].weight : startW;
+            const goalW = state.goalWeight;
+
+            document.getElementById('w-start').textContent = startW !== null ? `${startW.toFixed(1)} кг` : '— кг';
+            document.getElementById('w-current').textContent = currentW !== null ? `${currentW.toFixed(1)} кг` : '— кг';
+            document.getElementById('w-goal').textContent = goalW !== null ? `${goalW.toFixed(1)} кг` : '— кг';
+
+            const bmiEl = document.getElementById('w-bmi');
+            if (currentW !== null && state.heightCm && state.heightCm > 50) {
+                const hMeters = state.heightCm / 100;
+                const bmi = currentW / (hMeters * hMeters);
+                bmiEl.textContent = bmi.toFixed(1);
+                bmiEl.className = `text-base sm:text-lg font-extrabold font-mono mt-0.5 ${bmi >= 18.5 && bmi <= 25 ? 'text-emerald-400' : 'text-amber-400'}`;
+            } else {
+                bmiEl.textContent = '—';
+                bmiEl.className = 'text-base sm:text-lg font-extrabold font-mono mt-0.5 opacity-60';
+            }
+
+            const diffEl = document.getElementById('w-diff');
+            if (startW !== null && currentW !== null) {
+                const diff = +(currentW - startW).toFixed(1);
+                const sign = diff > 0 ? '+' : '';
+                diffEl.textContent = `${sign}${diff.toFixed(1)} кг`;
+                diffEl.className = `text-base sm:text-lg font-extrabold font-mono mt-0.5 ${diff === 0 ? '' : 'text-cyan-400'}`;
+            } else {
+                diffEl.textContent = '0.0 кг';
+                diffEl.className = 'text-base sm:text-lg font-extrabold font-mono mt-0.5 opacity-60';
+            }
+
+            const progressWrapper = document.getElementById('goal-progress-wrapper');
+            if (startW !== null && currentW !== null && goalW !== null && startW !== goalW) {
+                progressWrapper.classList.remove('hidden');
+                const totalNeeded = Math.abs(goalW - startW);
+                const achieved = Math.abs(currentW - startW);
+                const rightDirection = (goalW > startW && currentW >= startW) || (goalW < startW && currentW <= startW);
+                let pct = rightDirection ? Math.round((achieved / totalNeeded) * 100) : 0;
+                pct = Math.max(0, Math.min(100, pct));
+                document.getElementById('goal-progress-text').textContent = `${pct}% (осталось ${Math.abs(currentW - goalW).toFixed(1)} кг)`;
+                document.getElementById('goal-progress-bar').style.width = `${pct}%`;
+            } else {
+                progressWrapper.classList.add('hidden');
+            }
+
+            const historyList = document.getElementById('weight-history-list');
+            if (!hasWeights) {
+                historyList.innerHTML = `<div class="text-xs text-center py-6 opacity-65 font-medium">Нет замеров веса</div>`;
+            } else {
+                historyList.innerHTML = [...state.weights].reverse().map((item, revIdx) => {
+                    const realIdx = state.weights.length - 1 - revIdx;
+                    return `
+                        <div class="flex items-center justify-between glass-island px-3 py-2 rounded-xl text-xs">
+                            <span class="font-medium" style="color: var(--text-secondary);">${formatShortDate(item.date)}</span>
+                            <div class="flex items-center gap-2.5">
+                                <span class="font-mono font-extrabold text-sm">${item.weight.toFixed(1)} кг</span>
+                                <button onclick="deleteWeightEntry(${realIdx})" class="p-1 opacity-55 hover:opacity-100 hover:text-red-400 transition">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            renderWeightChart();
+        }
+
+        function renderWeightChart() {
+            const container = document.getElementById('weight-chart-container');
+            if (state.weights.length === 0) {
+                container.innerHTML = `<div class="text-center text-xs opacity-65 font-medium">График появится после первого взвешивания</div>`;
+                return;
+            }
+
+            const width = 540;
+            const height = 200;
+            const padX = 40;
+            const padY = 26;
+
+            const points = state.weights.slice(-14);
+            const allValues = points.map(p => p.weight);
+            if (state.goalWeight) allValues.push(state.goalWeight);
+
+            let minVal = Math.min(...allValues);
+            let maxVal = Math.max(...allValues);
+            if (minVal === maxVal) {
+                minVal -= 2;
+                maxVal += 2;
+            } else {
+                const margin = (maxVal - minVal) * 0.18;
+                minVal -= margin;
+                maxVal += margin;
+            }
+
+            const getX = (idx) => points.length === 1 ? width / 2 : padX + (idx / (points.length - 1)) * (width - padX * 2);
+            const getY = (val) => height - padY - ((val - minVal) / (maxVal - minVal)) * (height - padY * 2);
+
+            let svg = `
+                <svg viewBox="0 0 ${width} ${height}" class="w-full h-full overflow-visible">
+                    <defs>
+                        <linearGradient id="gbAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#06b6d4" stop-opacity="0.42"/>
+                            <stop offset="100%" stop-color="#3b82f6" stop-opacity="0.0"/>
+                        </linearGradient>
+                    </defs>
+            `;
+
+            [minVal, (minVal + maxVal) / 2, maxVal].forEach(val => {
+                const y = getY(val);
+                svg += `
+                    <line x1="${padX}" y1="${y}" x2="${width - padX}" y2="${y}" stroke="currentColor" stroke-opacity="0.16" stroke-width="1" />
+                    <text x="${padX - 8}" y="${y + 3}" fill="currentColor" font-size="10" font-weight="bold" text-anchor="end" font-family="JetBrains Mono">${val.toFixed(1)}</text>
+                `;
+            });
+
+            if (state.goalWeight && state.goalWeight >= minVal && state.goalWeight <= maxVal) {
+                const gy = getY(state.goalWeight);
+                svg += `
+                    <line x1="${padX}" y1="${gy}" x2="${width - padX}" y2="${gy}" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="5,5" />
+                    <text x="${width - padX}" y="${gy - 6}" fill="#f59e0b" font-size="10" text-anchor="end" font-weight="bold">Цель: ${state.goalWeight} кг</text>
+                `;
+            }
+
+            if (points.length > 1) {
+                const pathD = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${getX(i)} ${getY(p.weight)}`).join(' ');
+                const areaD = `${pathD} L ${getX(points.length - 1)} ${height - padY} L ${getX(0)} ${height - padY} Z`;
+                svg += `<path d="${areaD}" fill="url(#gbAreaGrad)" />`;
+                svg += `<path d="${pathD}" fill="none" stroke="#06b6d4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />`;
+            }
+
+            points.forEach((p, i) => {
+                const cx = getX(i);
+                const cy = getY(p.weight);
+                svg += `
+                    <g class="cursor-pointer"
+                       onmouseenter="showChartTooltip(event, '${formatShortDate(p.date)}', '${p.weight.toFixed(1)} кг')"
+                       ontouchstart="showChartTooltip(event.touches[0], '${formatShortDate(p.date)}', '${p.weight.toFixed(1)} кг')"
+                       onmouseleave="hideChartTooltip()">
+                        <circle cx="${cx}" cy="${cy}" r="16" fill="transparent" />
+                        <circle cx="${cx}" cy="${cy}" r="5" fill="#0f172a" stroke="#06b6d4" stroke-width="2.5" />
+                        <text x="${cx}" y="${cy - 10}" fill="currentColor" font-size="10" text-anchor="middle" font-family="JetBrains Mono" font-weight="bold">${p.weight}</text>
+                        <text x="${cx}" y="${height - 5}" fill="currentColor" font-size="9" font-weight="bold" text-anchor="middle">${formatShortDate(p.date)}</text>
+                    </g>
+                `;
+            });
+
+            svg += `</svg>`;
+            container.innerHTML = svg;
+        }
+
+        function showChartTooltip(e, dateText, weightText) {
+            const tooltip = document.getElementById('chart-tooltip');
+            const box = document.getElementById('weight-chart-container').getBoundingClientRect();
+            tooltip.innerHTML = `<span class="text-cyan-400">${dateText}:</span> <strong>${weightText}</strong>`;
+            tooltip.style.left = `${Math.min(box.width - 110, Math.max(8, e.clientX - box.left - 45))}px`;
+            tooltip.style.top = `${Math.max(8, e.clientY - box.top - 10)}px`;
+            tooltip.classList.remove('hidden');
+        }
+
+        function hideChartTooltip() {
+            document.getElementById('chart-tooltip').classList.add('hidden');
+        }
+
+        // --- 11. ОБЩАЯ ОТРИСОВКА ---
+        function renderCheckinSection() {
+            const today = getTodayStr();
+            document.getElementById('today-date-label').textContent = formatShortDate(today);
+            document.getElementById('user-badge').textContent = state.userName || 'Атлет';
+
+            const btn = document.getElementById('checkin-btn');
+            const noteInput = document.getElementById('today-note-input');
+            const todayWorkout = state.workouts[today];
+
+            if (todayWorkout) {
+                btn.className = "w-full py-4 px-5 rounded-2xl glass-island border-emerald-500/80 font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 transition hover:bg-emerald-500/15 active:scale-[0.98] cursor-pointer";
+                btn.innerHTML = `
+                    <span class="text-xl">${todayWorkout.emoji}</span>
+                    <span>Закрыто: ${todayWorkout.type}</span>
+                    <span class="text-xs opacity-75 font-semibold">(снять)</span>
+                `;
+                if (todayWorkout.note && !noteInput.value) noteInput.value = todayWorkout.note;
+            } else {
+                btn.className = "keep-white-text liquid-checkin-btn w-full py-4 px-5 rounded-2xl text-white font-black text-base sm:text-lg flex items-center justify-center gap-2.5 transition active:scale-[0.98] cursor-pointer";
+                btn.innerHTML = `
+                    <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+                    <span>Я потренировался сегодня!</span>
+                `;
+            }
+
+            const streaks = calculateStreaks();
+            document.getElementById('stat-streak').textContent = streaks.current;
+            document.getElementById('stat-best-streak').textContent = streaks.best;
+            document.getElementById('stat-total').textContent = Object.keys(state.workouts).filter(d => d <= today).length;
+
+            renderCurrentWeek();
+        }
+
+        function renderAll() {
+            renderCheckinSection();
+            renderWeightSection();
+            renderAchievements();
+            if (window.lucide) lucide.createIcons();
+        }
+
+        // --- 12. ПОДЕЛИТЬСЯ РЕЗУЛЬТАТОМ (ПОДДЕРЖКА НАТИВНОГО МЕНЮ СМАРТФОНА) ---
+        async function shareResult() {
+            const streaks = calculateStreaks();
+            const weightPart = state.weights.length > 0
+                ? ` | Вес: ${state.weights[state.weights.length - 1].weight.toFixed(1)} кг`
+                : '';
+
+            const report = `Стрик: ${streaks.current} дн.${weightPart} | GetBigger 💪`;
+
+            if (navigator.share) {
+                try {
+                    await navigator.share({
+                        title: 'Мой прогресс в GetBigger',
+                        text: report
+                    });
+                    return;
+                } catch (err) {
+                    if (err.name === 'AbortError') return;
+                }
+            }
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                try {
+                    await navigator.clipboard.writeText(report);
+                    showToast(`Скопировано: ${report}`);
+                    return;
+                } catch (e) {}
+            }
+
+            const textarea = document.createElement('textarea');
+            textarea.value = report;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast(`Скопировано: ${report}`);
+            } catch (err) {
+                showToast('Не удалось скопировать результат', 'error');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        // --- 13. МОДАЛЬНЫЕ ОКНА ---
+        function openModal(id) {
+            const el = document.getElementById(id);
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function closeModal(id) {
+            const el = document.getElementById(id);
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+            document.body.style.overflow = '';
+        }
+
+        function openSettings() {
+            document.getElementById('setting-name').value = state.userName || '';
+            document.getElementById('setting-start-weight').value = state.startWeight !== null ? state.startWeight : '';
+            document.getElementById('setting-goal-weight').value = state.goalWeight !== null ? state.goalWeight : '';
+            document.getElementById('setting-height').value = state.heightCm !== null ? state.heightCm : '';
+
+            const resetBtn = document.getElementById('reset-btn');
+            resetBtn.dataset.confirmed = 'false';
+            resetBtn.textContent = 'Сбросить весь прогресс';
+
+            openModal('settings-modal');
+        }
+
+        function saveSettings() {
+            const nameVal = document.getElementById('setting-name').value.trim();
+            const startVal = parseFloat(document.getElementById('setting-start-weight').value);
+            const goalVal = parseFloat(document.getElementById('setting-goal-weight').value);
+            const heightVal = parseInt(document.getElementById('setting-height').value, 10);
+
+            state.userName = nameVal || 'Атлет';
+            state.startWeight = !isNaN(startVal) ? startVal : null;
+            state.goalWeight = !isNaN(goalVal) ? goalVal : null;
+            state.heightCm = !isNaN(heightVal) ? heightVal : null;
+
+            saveState();
+            renderAll();
+            closeModal('settings-modal');
+            showToast('Профиль обновлен');
+        }
+
+        function confirmResetData() {
+            const btn = document.getElementById('reset-btn');
+            if (btn.dataset.confirmed !== 'true') {
+                btn.dataset.confirmed = 'true';
+                btn.textContent = 'Нажми еще раз для подтверждения!';
+                return;
+            }
+            localStorage.removeItem(STORAGE_KEY);
+            state = {
+                theme: state.theme,
+                userName: 'Атлет',
+                startWeight: null,
+                goalWeight: null,
+                heightCm: null,
+                workouts: {},
+                weights: [],
+                bestStreak: 0,
+                manualAchievements: {}
+            };
+            saveState();
+            renderAll();
+            closeModal('settings-modal');
+            showToast('Прогресс сброшен');
+        }
+
+        window.onload = async function () {
+            initPwaCapabilities();
+            await loadState();
+            renderAll();
+        };
+    </script>
+</body>
+</html>
