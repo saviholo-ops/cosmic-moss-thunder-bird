@@ -7,6 +7,7 @@ import { fileToAvatar } from "@/lib/fitness/avatar";
 import { allTitles } from "@/lib/fitness/ladders";
 import { analyzeWorkouts, unlockedTitles, type ActivityId } from "@/lib/fitness/logic";
 import { useTracker } from "@/lib/fitness/store";
+import { tap } from "@/lib/fitness/feel";
 import { activityIcon } from "./icons";
 
 const ACTIVITIES: { id: ActivityId; label: string }[] = [
@@ -91,6 +92,7 @@ export function DayDialog() {
               className="press btn-ice h-12 flex-1 rounded-2xl font-semibold"
               onClick={() => {
                 if (!day) return;
+                tap();
                 upsert(day, { activity, note: note.trim() });
                 closeDay();
                 showToast(future ? "План сохранён" : "День сохранён");
@@ -243,7 +245,10 @@ export function ProfileDialog() {
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
-                  onClick={() => equipTitle(null)}
+                  onClick={() => {
+                    tap();
+                    equipTitle(null);
+                  }}
                   className={cn("press island h-10 rounded-xl px-3 text-sm font-semibold", !equipped && "step-open")}
                 >
                   Без звания
@@ -252,7 +257,10 @@ export function ProfileDialog() {
                   <button
                     key={title.id}
                     type="button"
-                    onClick={() => equipTitle(title.id)}
+                    onClick={() => {
+                      tap();
+                      equipTitle(title.id);
+                    }}
                     className={cn(
                       "press h-10 rounded-xl px-3 text-sm font-semibold",
                       equipped === title.id ? "btn-gold" : "island",

@@ -10,6 +10,7 @@ import {
 } from "@/lib/fitness/ladders";
 import { analyzeWorkouts, rankMet, stepMet } from "@/lib/fitness/logic";
 import { useTracker } from "@/lib/fitness/store";
+import { tap } from "@/lib/fitness/feel";
 import { categoryIcon } from "./icons";
 
 export function RecordView({ category }: { category: CategoryId }) {
@@ -95,7 +96,10 @@ export function RecordView({ category }: { category: CategoryId }) {
                       key={step.value}
                       type="button"
                       aria-pressed={pr}
-                      onClick={() => setRecord(category, step.value)}
+                      onClick={() => {
+                        tap();
+                        setRecord(category, step.value);
+                      }}
                       className={cn(
                         "press island h-12 rounded-xl font-display text-sm font-semibold tabular-nums",
                         pr ? "step-pr" : open ? "step-open" : "step-locked",
@@ -118,7 +122,9 @@ export function RecordView({ category }: { category: CategoryId }) {
                       disabled={ladder.kind === "auto"}
                       aria-pressed={pr}
                       onClick={() => {
-                        if (ladder.kind === "record") setRecord(category, step.value);
+                        if (ladder.kind !== "record") return;
+                        tap();
+                        setRecord(category, step.value);
                       }}
                       className={cn(
                         "island flex min-h-14 items-center justify-between gap-3 rounded-2xl px-4 text-left",
@@ -162,7 +168,10 @@ export function RecordView({ category }: { category: CategoryId }) {
                 {open ? (
                   <button
                     type="button"
-                    onClick={() => equipTitle(worn ? null : id)}
+                    onClick={() => {
+                      tap();
+                      equipTitle(worn ? null : id);
+                    }}
                     className={cn("press h-10 rounded-xl px-3 text-sm font-semibold", worn ? "btn-gold" : "island")}
                   >
                     {worn ? "На нике" : "К нику"}

@@ -3,6 +3,7 @@ import { Check, PenLine } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { addDays, formatISODate, parseISODate, shortDate, todayISO, WEEKDAYS } from "@/lib/fitness/dates";
 import { analyzeWorkouts, type ActivityId } from "@/lib/fitness/logic";
+import { tap } from "@/lib/fitness/feel";
 import { useTracker } from "@/lib/fitness/store";
 import { activityIcon } from "./icons";
 
@@ -43,6 +44,7 @@ function Checkin() {
   })();
 
   function commit(nextNote = note) {
+    tap();
     upsert(today, { activity, note: nextNote.trim() });
     burst();
     showToast(existing ? "Отметка обновлена" : `Засчитано: ${ACTIVITIES.find((item) => item.id === activity)?.label}`);

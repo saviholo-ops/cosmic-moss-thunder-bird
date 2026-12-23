@@ -2,6 +2,7 @@ import { ChevronRight } from "lucide-react";
 import { LADDERS, formatKg, type CategoryId } from "@/lib/fitness/ladders";
 import { analyzeWorkouts, ladderProgress, overallProgress } from "@/lib/fitness/logic";
 import { useTracker } from "@/lib/fitness/store";
+import { tap } from "@/lib/fitness/feel";
 import { categoryIcon } from "./icons";
 
 export function AchievementsView() {
@@ -39,7 +40,10 @@ export function AchievementsView() {
             <button
               key={ladder.id}
               type="button"
-              onClick={() => setView({ screen: "record", category: ladder.id as CategoryId })}
+              onClick={() => {
+                tap();
+                setView({ screen: "record", category: ladder.id as CategoryId });
+              }}
               className="press island flex w-full items-center gap-3 rounded-2xl p-3 text-left"
             >
               <span className={ladder.kind === "auto" ? "icon-tile icon-tile-gold" : "icon-tile"}>
