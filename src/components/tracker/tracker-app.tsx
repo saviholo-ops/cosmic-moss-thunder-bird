@@ -1,6 +1,7 @@
-import { useLayoutEffect } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { Dumbbell, Moon, Settings, Share2, Sun } from "lucide-react";
 import { titleById } from "@/lib/fitness/ladders";
+import { fileToAvatar } from "@/lib/fitness/avatar";
 import { analyzeWorkouts, shareReport } from "@/lib/fitness/logic";
 import { useTracker, type Screen } from "@/lib/fitness/store";
 import { AchievementsView } from "./achievements-view";
@@ -30,6 +31,9 @@ export function TrackerApp() {
   const showToast = useTracker((s) => s.showToast);
   const setProfileOpen = useTracker((s) => s.setProfileOpen);
   const flipTheme = useTracker((s) => s.toggleTheme);
+  const avatar = useTracker((s) => s.avatar);
+  const setAvatar = useTracker((s) => s.setAvatar);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   useLayoutEffect(() => {
     hydrate();
@@ -69,13 +73,32 @@ export function TrackerApp() {
 
   return (
     <div className="page mx-auto w-full max-w-5xl px-4 pt-4">
-      <header className="glass mb-4 flex items-center justify-between gap-3 rounded-3xl px-3 py-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <span className="icon-tile">
-            <Dumbbell className="size-5" />
-          </span>
+      <header className="glass mb-4 flex items-center justify-between gap-2 rounded-3xl px-3 py-2.5">
+        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+          <button
+            type="button"
+            className="icon-tile press"
+            aria-label={avatar ? "Сменить аватар" : "Добавить аватар"}
+            onClick={() => fileRef.current?.click()}
+          >
+            {avatar ? <img src={avatar} alt="" /> : <Dumbbell className="size-5" />}
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              if (!file || !file.type.startsWith("image/")) return;
+              void fileToAvatar(file)
+                .then((url) => setAvatar(url))
+                .catch(() => showToast("Не удалось открыть фото"));
+            }}
+          />
           <div className="min-w-0">
-            <h1 className="font-display text-xl font-semibold tracking-tight">
+            <h1 className="brand-title font-display text-lg font-semibold tracking-tight sm:text-xl">
               Get<span className="text-ice">Bigger</span>
             </h1>
             <p className="truncate text-sm">
@@ -84,7 +107,7 @@ export function TrackerApp() {
             </p>
           </div>
         </div>
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-1">
           <button type="button" onClick={() => void share()} className="press island grid size-11 place-items-center rounded-2xl" aria-label="Поделиться">
             <Share2 className="size-4" />
           </button>

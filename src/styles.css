@@ -128,6 +128,10 @@ html[data-theme="frost"] .island {
   padding: 0 1rem;
 }
 
+.field-note {
+  padding-left: 2.75rem;
+}
+
 .field::placeholder {
   color: var(--color-faint);
 }
@@ -171,14 +175,27 @@ html[data-theme="frost"] .island {
 
 .icon-tile {
   display: grid;
-  width: 3rem;
-  height: 3rem;
+  width: 2.75rem;
+  height: 2.75rem;
   flex: none;
   place-items: center;
+  overflow: hidden;
   border-radius: 0.9rem;
   background: color-mix(in oklab, var(--color-ice) 16%, transparent);
   color: var(--color-ice);
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-ice) 30%, transparent);
+}
+
+.icon-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.brand-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .icon-tile-gold {

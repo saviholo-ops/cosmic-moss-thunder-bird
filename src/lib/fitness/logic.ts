@@ -27,6 +27,7 @@ export type Persisted = {
   theme: "ink" | "frost";
   userName: string;
   equippedTitleId: string | null;
+  avatar: string | null;
   startWeight: number | null;
   goalWeight: number | null;
   heightCm: number | null;
@@ -41,6 +42,7 @@ export const defaultPersisted = (): Persisted => ({
   theme: "ink",
   userName: "Атлет",
   equippedTitleId: null,
+  avatar: null,
   startWeight: null,
   goalWeight: null,
   heightCm: null,
@@ -280,6 +282,10 @@ function sanitize(raw: unknown): Persisted | null {
     theme: data.theme === "frost" ? "frost" : "ink",
     userName: typeof data.userName === "string" && data.userName.trim() ? data.userName.trim() : "Атлет",
     equippedTitleId: typeof data.equippedTitleId === "string" ? data.equippedTitleId : null,
+    avatar:
+      typeof data.avatar === "string" && data.avatar.startsWith("data:image/") && data.avatar.length < 180_000
+        ? data.avatar
+        : null,
     workouts: data.workouts ?? {},
     weights: Array.isArray(data.weights) ? data.weights : [],
     records: data.records ?? {},

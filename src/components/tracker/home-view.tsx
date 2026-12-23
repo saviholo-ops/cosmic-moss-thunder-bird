@@ -96,7 +96,7 @@ function Checkin() {
                 maxLength={80}
                 onChange={(event) => setNote(event.target.value)}
                 placeholder="Жим 100, спина, 5 км…"
-                className="field pl-10"
+                className="field field-note"
               />
             </span>
           </label>

@@ -3,6 +3,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { readableDate, todayISO } from "@/lib/fitness/dates";
+import { fileToAvatar } from "@/lib/fitness/avatar";
 import { allTitles } from "@/lib/fitness/ladders";
 import { analyzeWorkouts, unlockedTitles, type ActivityId } from "@/lib/fitness/logic";
 import { useTracker } from "@/lib/fitness/store";
@@ -130,6 +131,8 @@ export function ProfileDialog() {
   const bestStreak = useTracker((s) => s.bestStreak);
   const saveProfile = useTracker((s) => s.saveProfile);
   const equipTitle = useTracker((s) => s.equipTitle);
+  const avatar = useTracker((s) => s.avatar);
+  const setAvatar = useTracker((s) => s.setAvatar);
   const resetArmed = useTracker((s) => s.resetArmed);
   const armReset = useTracker((s) => s.armReset);
   const resetAll = useTracker((s) => s.resetAll);
@@ -183,6 +186,32 @@ export function ProfileDialog() {
               });
             }}
           >
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-sm font-semibold">Аватар</span>
+              <span className="flex items-center gap-2">
+                <label className="press island flex h-10 cursor-pointer items-center rounded-xl px-3 text-sm font-semibold">
+                  {avatar ? "Сменить" : "Загрузить"}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="sr-only"
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      event.target.value = "";
+                      if (!file || !file.type.startsWith("image/")) return;
+                      void fileToAvatar(file)
+                        .then((url) => setAvatar(url))
+                        .catch(() => useTracker.getState().showToast("Не удалось открыть фото"));
+                    }}
+                  />
+                </label>
+                {avatar && (
+                  <button type="button" className="press text-sm font-semibold text-muted" onClick={() => setAvatar(null)}>
+                    Убрать
+                  </button>
+                )}
+              </span>
+            </div>
             <label className="grid gap-1 text-sm font-semibold">
               Имя
               <input value={name} onChange={(event) => setName(event.target.value)} maxLength={24} className="field font-normal" />

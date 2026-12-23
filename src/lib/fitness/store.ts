@@ -33,6 +33,7 @@ type TrackerState = Persisted & {
   closeDay: () => void;
   setProfileOpen: (open: boolean) => void;
   saveProfile: (patch: Pick<Persisted, "userName" | "startWeight" | "goalWeight" | "heightCm">) => void;
+  setAvatar: (avatar: string | null) => void;
   equipTitle: (id: string | null) => void;
   upsertWorkout: (date: string, workout: Workout) => void;
   removeWorkout: (date: string) => void;
@@ -52,6 +53,7 @@ function persistedSlice(state: TrackerState): Persisted {
     theme: state.theme,
     userName: state.userName,
     equippedTitleId: state.equippedTitleId,
+    avatar: state.avatar,
     startWeight: state.startWeight,
     goalWeight: state.goalWeight,
     heightCm: state.heightCm,
@@ -113,6 +115,12 @@ export const useTracker = create<TrackerState>((set, get) => ({
     });
     writePersisted(persistedSlice(get()));
     get().showToast("Профиль сохранён");
+  },
+
+  setAvatar: (avatar) => {
+    set({ avatar });
+    writePersisted(persistedSlice(get()));
+    get().showToast(avatar ? "Аватар обновлён" : "Аватар убран");
   },
 
   equipTitle: (id) => {
